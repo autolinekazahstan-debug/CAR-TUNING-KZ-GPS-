@@ -10,6 +10,7 @@ import sqlite3
 import subprocess
 import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -38,8 +39,17 @@ def db() -> sqlite3.Connection:
     return conn
 
 
+@contextmanager
+def database():
+    conn = db()
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
 def init_db() -> None:
-    with db() as conn:
+    with database() as conn:
         conn.executescript("""
         CREATE TABLE IF NOT EXISTS pairing_sessions (
             id TEXT PRIMARY KEY,
@@ -79,7 +89,6 @@ def get_session(conn: sqlite3.Connection, session_id: str) -> sqlite3.Row:
     if row is None:
         raise HTTPException(404, "Pairing session not found")
     if row["expires_at"] <= int(time.time()) and row["status"] in ("pending", "claimed"):
-        conn.execute("UPDATE pairing_sessions SET status='expired' WHERE id=?", (session_id,))
         raise HTTPException(410, "Pairing session expired")
     return row
 
@@ -158,6 +167,10 @@ class ClaimSession(BaseModel):
 
 class DeviceAction(BaseModel):
     device_id: str = Field(min_length=3, max_length=64)
+
+
+class CredentialRequest(BaseModel):
+    token: str = Field(min_length=32, max_length=128)
 
 
 @app.get("/health")
@@ -243,11 +256,11 @@ def approve_claim(session_id: str, payload: DeviceAction, authorization: str | N
 
 
 @app.get("/v1/pairing-sessions/{session_id}/credential")
-def retrieve_owner_credential(session_id: str, token: str) -> dict[str, str]:
+def retrieve_owner_credential(session_id: str, payload: CredentialRequest) -> dict[str, str]:
     with db() as conn:
         conn.execute("BEGIN IMMEDIATE")
         row = get_session(conn, session_id)
-        if not hmac.compare_digest(row["token_hash"], token_digest(token)):
+        if not hmac.compare_digest(row["token_hash"], token_digest(payload.token)):
             conn.rollback()
             raise HTTPException(401, "Invalid pairing token")
         if row["status"] != "approved" or row["credential_delivered_at"] is not None:
