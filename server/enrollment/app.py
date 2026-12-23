@@ -181,18 +181,18 @@ def health() -> dict[str, str]:
 @app.post("/v1/pairing-sessions")
 def create_pairing_session(payload: CreateSession, authorization: str | None = Header(default=None)) -> dict[str, Any]:
     require_device(payload.device_id, authorization)
+    if not PUBLIC_ENROLLMENT_URL.startswith("https://"):
+        raise HTTPException(503, "PUBLIC_ENROLLMENT_URL must be configured with HTTPS")
     token = secrets.token_urlsafe(32)
     session_id = secrets.token_urlsafe(18)
     now = int(time.time())
     expires = now + TOKEN_TTL_SECONDS
     vehicle_id = payload.device_id
-    with db() as conn:
+    with database() as conn:
         conn.execute(
             "INSERT INTO pairing_sessions(id,vehicle_id,token_hash,status,created_at,expires_at) VALUES(?,?,?,'pending',?,?)",
             (session_id, vehicle_id, token_digest(token), now, expires),
         )
-    if not PUBLIC_ENROLLMENT_URL.startswith("https://"):
-        raise HTTPException(503, "PUBLIC_ENROLLMENT_URL must be configured with HTTPS")
     return {
         "protocol": "ctkz-pair-v1",
         "sessionId": session_id,
@@ -204,7 +204,7 @@ def create_pairing_session(payload: CreateSession, authorization: str | None = H
 
 @app.post("/v1/pairing-sessions/{session_id}/claim")
 def claim_pairing_session(session_id: str, payload: ClaimSession) -> dict[str, str]:
-    with db() as conn:
+    with database() as conn:
         conn.execute("BEGIN IMMEDIATE")
         row = get_session(conn, session_id)
         if row["status"] != "pending" or not hmac.compare_digest(row["token_hash"], token_digest(payload.token)):
@@ -221,7 +221,7 @@ def claim_pairing_session(session_id: str, payload: ClaimSession) -> dict[str, s
 @app.get("/v1/device/pairing-sessions/{session_id}")
 def get_pending_claim(session_id: str, device_id: str, authorization: str | None = Header(default=None)) -> dict[str, Any]:
     require_device(device_id, authorization)
-    with db() as conn:
+    with database() as conn:
         row = get_session(conn, session_id)
         if row["vehicle_id"] != device_id:
             raise HTTPException(404, "Pairing session not found")
@@ -233,7 +233,7 @@ def get_pending_claim(session_id: str, device_id: str, authorization: str | None
 @app.post("/v1/device/pairing-sessions/{session_id}/approve")
 def approve_claim(session_id: str, payload: DeviceAction, authorization: str | None = Header(default=None)) -> dict[str, str]:
     require_device(payload.device_id, authorization)
-    with db() as conn:
+    with database() as conn:
         conn.execute("BEGIN IMMEDIATE")
         row = get_session(conn, session_id)
         if row["vehicle_id"] != payload.device_id or row["status"] != "claimed":
@@ -256,9 +256,9 @@ def approve_claim(session_id: str, payload: DeviceAction, authorization: str | N
     return {"status": "approved", "ownerCredential": "ready_for_owner_retrieval"}
 
 
-@app.get("/v1/pairing-sessions/{session_id}/credential")
+@app.post("/v1/pairing-sessions/{session_id}/credential")
 def retrieve_owner_credential(session_id: str, payload: CredentialRequest) -> dict[str, str]:
-    with db() as conn:
+    with database() as conn:
         conn.execute("BEGIN IMMEDIATE")
         row = get_session(conn, session_id)
         if not hmac.compare_digest(row["token_hash"], token_digest(payload.token)):
