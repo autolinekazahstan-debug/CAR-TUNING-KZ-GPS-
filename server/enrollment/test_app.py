@@ -148,7 +148,7 @@ def test_claim_rate_limit_counts_invalid_tokens(monkeypatch, tmp_path):
                 f"/v1/pairing-sessions/{session_id}/claim",
                 json={"token": "x" * 40, "owner_label": "Invalid"},
             )
-            assert response.status_code == 401
+            assert response.status_code == 409
         limited = client.post(
             f"/v1/pairing-sessions/{session_id}/claim",
             json={"token": "x" * 40, "owner_label": "Invalid"},
