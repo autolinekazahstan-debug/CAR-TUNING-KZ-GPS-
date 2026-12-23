@@ -26,9 +26,9 @@ This service implements short-lived QR enrollment sessions and owner MQTT creden
 - `POST /v1/pairing-sessions/{id}/claim` (JSON `token`, `owner_label`) submits an owner claim.
 - `GET /v1/device/pairing-sessions/{id}?device_id=...` (Bearer device secret) lets the head unit inspect the pending owner.
 - `POST /v1/device/pairing-sessions/{id}/approve` (Bearer device secret, JSON `device_id`) approves and provisions the owner credential.
-- `GET /v1/pairing-sessions/{id}/credential?token=...` returns the owner's MQTT credential exactly once after approval.
+- `POST /v1/pairing-sessions/{id}/credential` (JSON `token`) returns the owner's MQTT credential exactly once after approval.
 
-The credential endpoint uses a query token only for this first implementation; production hardening must move it to a POST body before the owner client ships. Do not log request URLs or query strings. The initial QR token itself is submitted in a POST body and never appears in the QR URL query.
+The QR token is submitted in POST bodies, never in URL query strings. Configure access logging to redact request bodies and never log Authorization headers.
 
 ## Security boundaries and known gaps
 
