@@ -3,6 +3,7 @@ package kz.cartuning.gps
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
@@ -128,12 +129,28 @@ class MainActivity : Activity() {
         content.addView(resultView, resultParams)
 
         val note = TextView(this).apply {
-            text = "В этой версии координаты не передаются в интернет. GPS включается только после нажатия кнопки и отключается после получения точки или тайм-аута."
+            text = "Локальная диагностика получает одну точку по нажатию. Для удалённого поиска настройте защищённую связь ниже; GPS будет включаться только по команде."
             textSize = 12f
             setTextColor(0xFF9CA3AF.toInt())
             setPadding(dp(4), dp(18), dp(4), 0)
         }
         content.addView(note, matchWrap())
+
+        val remoteButton = Button(this).apply {
+            text = "НАСТРОИТЬ УДАЛЁННЫЙ ДОСТУП"
+            isAllCaps = false
+            textSize = 14f
+            setTextColor(0xFFFFFFFF.toInt())
+            setBackgroundColor(0xFF303A48.toInt())
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, RemoteSettingsActivity::class.java))
+            }
+        }
+        val remoteParams = matchWrap().apply {
+            topMargin = dp(18)
+            height = dp(54)
+        }
+        content.addView(remoteButton, remoteParams)
 
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(
