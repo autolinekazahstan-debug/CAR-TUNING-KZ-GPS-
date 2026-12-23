@@ -242,8 +242,9 @@ def approve_claim(session_id: str, payload: DeviceAction, authorization: str | N
         username = "ctkz-" + secrets.token_hex(12)
         password = secrets.token_urlsafe(32)
         try:
+            cipher = encryptor()
+            encrypted = cipher.encrypt(password.encode("utf-8"))
             provision_owner(row["vehicle_id"], username, password)
-            encrypted = encryptor().encrypt(password.encode("utf-8"))
             conn.execute(
                 "UPDATE pairing_sessions SET status='approved', owner_username=?, owner_password_enc=? WHERE id=?",
                 (username, encrypted, session_id),
