@@ -130,3 +130,28 @@ def test_head_unit_can_reject_claim_and_other_device_cannot(monkeypatch, tmp_pat
             json={"token": qr["token"], "owner_label": "Replay"},
         )
         assert retry.status_code == 409
+
+
+def test_claim_rate_limit_counts_invalid_tokens(monkeypatch, tmp_path):
+    monkeypatch.setattr(enrollment, "DB_PATH", tmp_path / "limits.sqlite3")
+    monkeypatch.setattr(enrollment, "BOOTSTRAP_TOKENS", {"unit-test-car": "unit-test-secret"})
+    monkeypatch.setattr(enrollment, "PUBLIC_ENROLLMENT_URL", "https://gps.example.test")
+    with TestClient(enrollment.app) as client:
+        created = client.post(
+            "/v1/pairing-sessions",
+            headers={"Authorization": "Bearer unit-test-secret"},
+            json={"device_id": "unit-test-car"},
+        )
+        session_id = created.json()["sessionId"]
+        for _ in range(5):
+            response = client.post(
+                f"/v1/pairing-sessions/{session_id}/claim",
+                json={"token": "x" * 40, "owner_label": "Invalid"},
+            )
+            assert response.status_code == 401
+        limited = client.post(
+            f"/v1/pairing-sessions/{session_id}/claim",
+            json={"token": "x" * 40, "owner_label": "Invalid"},
+        )
+        assert limited.status_code == 429
+        assert int(limited.headers["Retry-After"]) > 0
