@@ -8,8 +8,8 @@ Requirements: Docker Engine and Docker Compose plugin. Run commands from the `se
 
 1. Create the broker password file. The sample ACL expects two users:
    ```sh
-   docker compose run --rm --user root --entrypoint sh mosquitto -c 'mosquitto_passwd -c /mosquitto/config/passwords demo-car-001-agent'
-   docker compose run --rm --user root --entrypoint sh mosquitto -c 'mosquitto_passwd /mosquitto/config/passwords demo-car-001-owner'
+   mkdir -p mosquitto/data mosquitto/log
+   docker compose run --rm --user root --entrypoint sh mosquitto -c 'mosquitto_passwd -c /mosquitto/config/passwords demo-car-001-agent && mosquitto_passwd /mosquitto/config/passwords demo-car-001-owner && chown 1883:1883 /mosquitto/config/passwords /mosquitto/data /mosquitto/log && chmod 640 /mosquitto/config/passwords'
    ```
 2. Start the local broker:
    ```sh
