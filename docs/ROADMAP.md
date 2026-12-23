@@ -25,7 +25,11 @@
 - [x] Add encrypted broker password storage using Android Keystore.
 - [x] Add visible remote-availability foreground service; GPS is requested only after a valid command.
 - [x] Add optional TLS MQTT and Caddy WSS deployment configuration.
-- [ ] Add per-vehicle credential provisioning and QR pairing.
+- [x] Specify one-time QR pairing, local approval, per-client credentials, ACL boundaries, revocation, and security acceptance tests.
+- [ ] Implement enrollment API with atomic one-time sessions and audit events.
+- [ ] Implement broker-side per-vehicle credential and ACL provisioning.
+- [ ] Implement head-unit QR display, local approval, and authenticated credential fetch.
+- [ ] Implement Android owner QR scan and protected credential storage.
 - [ ] Verify remote request against a live TLS broker on two different mobile networks.
 - [ ] Verify foreground-service reliability on multiple head-unit firmware versions.
 
@@ -40,6 +44,7 @@
 - [x] Build PWA artifact in GitHub Actions.
 - [ ] Deploy behind HTTPS/WSS and test against a live broker.
 - [ ] Test installation and behavior in iOS Safari; document background limitations.
+- [ ] Add QR scan and owner credential lifecycle after enrollment API is ready.
 
 ## M5 — Optional trip history
 - [ ] Evaluate Traccar Client SDK integration and compatible upload endpoint.
@@ -54,3 +59,7 @@
 - No anonymous broker or shared customer credentials.
 - No hidden tracking or misleading "live" status.
 - No APK published as production until hardware tests pass.
+
+## Pairing design references
+- [Vehicle pairing and credential provisioning](PAIRING_PROVISIONING.md)
+- [Pairing security test plan](PAIRING_SECURITY_TESTS.md)
