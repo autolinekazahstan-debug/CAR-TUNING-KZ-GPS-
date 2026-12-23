@@ -1,0 +1,76 @@
+import time
+
+from cryptography.fernet import Fernet
+from fastapi.testclient import TestClient
+
+import app as enrollment
+
+
+def test_qr_pairing_claim_approval_and_single_use_credential(monkeypatch, tmp_path):
+    monkeypatch.setattr(enrollment, "DB_PATH", tmp_path / "test.sqlite3")
+    monkeypatch.setattr(enrollment, "BOOTSTRAP_TOKENS", {"unit-test-car": "unit-test-secret"})
+    monkeypatch.setattr(enrollment, "FERNET_KEY", Fernet.generate_key().decode("ascii"))
+    monkeypatch.setattr(enrollment, "PUBLIC_ENROLLMENT_URL", "https://gps.example.test")
+    monkeypatch.setattr(enrollment, "provision_owner", lambda vehicle, username, password: None)
+
+    with TestClient(enrollment.app) as client:
+        created = client.post(
+            "/v1/pairing-sessions",
+            headers={"Authorization": "Bearer unit-test-secret"},
+            json={"device_id": "unit-test-car"},
+        )
+        assert created.status_code == 200
+        qr = created.json()
+        assert qr["protocol"] == "ctkz-pair-v1"
+        assert qr["expiresAt"] - int(time.time()) <= 300
+        assert "token=" not in qr["enrollmentUrl"]
+
+        rejected = client.post(
+            "/v1/pairing-sessions",
+            headers={"Authorization": "Bearer wrong"},
+            json={"device_id": "unit-test-car"},
+        )
+        assert rejected.status_code == 401
+
+        claim = client.post(
+            f"/v1/pairing-sessions/{qr['sessionId']}/claim",
+            json={"token": qr["token"], "owner_label": "Owner phone"},
+        )
+        assert claim.status_code == 200
+        assert claim.json()["status"] == "awaiting_vehicle_approval"
+
+        replay = client.post(
+            f"/v1/pairing-sessions/{qr['sessionId']}/claim",
+            json={"token": qr["token"], "owner_label": "Attacker"},
+        )
+        assert replay.status_code == 409
+
+        pending = client.get(
+            f"/v1/device/pairing-sessions/{qr['sessionId']}",
+            params={"device_id": "unit-test-car"},
+            headers={"Authorization": "Bearer unit-test-secret"},
+        )
+        assert pending.status_code == 200
+        assert pending.json()["ownerLabel"] == "Owner phone"
+
+        approved = client.post(
+            f"/v1/device/pairing-sessions/{qr['sessionId']}/approve",
+            headers={"Authorization": "Bearer unit-test-secret"},
+            json={"device_id": "unit-test-car"},
+        )
+        assert approved.status_code == 200
+
+        credential = client.post(
+            f"/v1/pairing-sessions/{qr['sessionId']}/credential",
+            json={"token": qr["token"]},
+        )
+        assert credential.status_code == 200
+        assert credential.json()["role"] == "owner"
+        assert credential.json()["vehicleId"] == "unit-test-car"
+        assert len(credential.json()["brokerPassword"]) >= 40
+
+        second_read = client.post(
+            f"/v1/pairing-sessions/{qr['sessionId']}/credential",
+            json={"token": qr["token"]},
+        )
+        assert second_read.status_code == 409
