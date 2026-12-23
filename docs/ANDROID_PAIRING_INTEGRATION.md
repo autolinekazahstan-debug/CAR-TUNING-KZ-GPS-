@@ -22,7 +22,7 @@ Do not reuse bootstrap secrets between vehicles. Do not put real secrets in sour
 
 ## Current boundary
 
-This stage implements the head-unit side of QR creation, claim polling, and local approval. It does not yet include the owner phone QR scanner/PWA claim UI or delivery of the newly provisioned MQTT credential to the owner phone. The API's one-time credential endpoint exists, but the phone client must call it and store the result securely before the flow is end-to-end.
+The PWA now supports QR scanning in browsers with BarcodeDetector and a manual QR-payload fallback. It claims the session, waits for local head-unit approval, and retrieves the owner MQTT credential through the one-time POST endpoint. The credential is placed into the connection form in memory only; it is not written to localStorage. The user still supplies the broker WSS URL. The Android head-unit screen creates the QR, polls the claim, and performs local approval.
 
 The current API does not expose a server-side reject/cancel endpoint. Closing the screen only stops local polling; it does not revoke a QR session. The five-minute expiry remains the server-side safety boundary. Do not present closing the screen as revocation.
 
