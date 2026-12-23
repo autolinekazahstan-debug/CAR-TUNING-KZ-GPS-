@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from cryptography.fernet import Fernet
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 DB_PATH = Path(os.getenv("ENROLLMENT_DB", "/data/enrollment.sqlite3"))
@@ -65,12 +65,34 @@ def init_db() -> None:
         );
         CREATE INDEX IF NOT EXISTS idx_pairing_vehicle_status
           ON pairing_sessions(vehicle_id, status);
+        CREATE TABLE IF NOT EXISTS request_limits (
+            bucket TEXT PRIMARY KEY,
+            window_start INTEGER NOT NULL,
+            request_count INTEGER NOT NULL
+        );
         """)
 
 
 @app.on_event("startup")
 def startup() -> None:
     init_db()
+
+
+
+def enforce_rate_limit(conn: sqlite3.Connection, bucket: str, limit: int, window_seconds: int = 300) -> None:
+    now = int(time.time())
+    row = conn.execute("SELECT window_start, request_count FROM request_limits WHERE bucket=?", (bucket,)).fetchone()
+    if row is None or row["window_start"] + window_seconds <= now:
+        conn.execute(
+            "INSERT INTO request_limits(bucket, window_start, request_count) VALUES(?,?,1) "
+            "ON CONFLICT(bucket) DO UPDATE SET window_start=excluded.window_start, request_count=1",
+            (bucket, now),
+        )
+        return
+    if row["request_count"] >= limit:
+        retry_after = max(1, row["window_start"] + window_seconds - now)
+        raise HTTPException(429, "Too many requests", headers={"Retry-After": str(retry_after)})
+    conn.execute("UPDATE request_limits SET request_count=request_count+1 WHERE bucket=?", (bucket,))
 
 
 def token_digest(token: str) -> str:
@@ -240,9 +262,11 @@ def create_pairing_session(payload: CreateSession, authorization: str | None = H
 
 
 @app.post("/v1/pairing-sessions/{session_id}/claim")
-def claim_pairing_session(session_id: str, payload: ClaimSession) -> dict[str, str]:
+def claim_pairing_session(session_id: str, payload: ClaimSession, request: Request) -> dict[str, str]:
     with database() as conn:
         conn.execute("BEGIN IMMEDIATE")
+        client_ip = request.client.host if request.client else "unknown"
+        enforce_rate_limit(conn, f"claim:{session_id}:{client_ip}", 5)
         row = get_session(conn, session_id)
         if row["status"] != "pending" or not hmac.compare_digest(row["token_hash"], token_digest(payload.token)):
             conn.rollback()
@@ -294,9 +318,11 @@ def approve_claim(session_id: str, payload: DeviceAction, authorization: str | N
 
 
 @app.post("/v1/pairing-sessions/{session_id}/credential")
-def retrieve_owner_credential(session_id: str, payload: CredentialRequest) -> dict[str, str]:
+def retrieve_owner_credential(session_id: str, payload: CredentialRequest, request: Request) -> dict[str, str]:
     with database() as conn:
         conn.execute("BEGIN IMMEDIATE")
+        client_ip = request.client.host if request.client else "unknown"
+        enforce_rate_limit(conn, f"credential:{session_id}:{client_ip}", 140)
         row = get_session(conn, session_id)
         if not hmac.compare_digest(row["token_hash"], token_digest(payload.token)):
             conn.rollback()
@@ -319,9 +345,11 @@ def retrieve_owner_credential(session_id: str, payload: CredentialRequest) -> di
 
 
 @app.post("/v1/pairing-sessions/{session_id}/revoke")
-def revoke_pairing_credential(session_id: str, payload: CredentialRequest) -> dict[str, str]:
+def revoke_pairing_credential(session_id: str, payload: CredentialRequest, request: Request) -> dict[str, str]:
     with database() as conn:
         conn.execute("BEGIN IMMEDIATE")
+        client_ip = request.client.host if request.client else "unknown"
+        enforce_rate_limit(conn, f"revoke:{session_id}:{client_ip}", 5)
         row = get_session(conn, session_id)
         if not hmac.compare_digest(row["token_hash"], token_digest(payload.token)):
             conn.rollback()
