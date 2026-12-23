@@ -88,11 +88,13 @@ def enforce_rate_limit(conn: sqlite3.Connection, bucket: str, limit: int, window
             "ON CONFLICT(bucket) DO UPDATE SET window_start=excluded.window_start, request_count=1",
             (bucket, now),
         )
+        conn.commit()
         return
     if row["request_count"] >= limit:
         retry_after = max(1, row["window_start"] + window_seconds - now)
         raise HTTPException(429, "Too many requests", headers={"Retry-After": str(retry_after)})
     conn.execute("UPDATE request_limits SET request_count=request_count+1 WHERE bucket=?", (bucket,))
+    conn.commit()
 
 
 def token_digest(token: str) -> str:
@@ -267,6 +269,7 @@ def claim_pairing_session(session_id: str, payload: ClaimSession, request: Reque
         conn.execute("BEGIN IMMEDIATE")
         client_ip = request.client.host if request.client else "unknown"
         enforce_rate_limit(conn, f"claim:{session_id}:{client_ip}", 5)
+        conn.execute("BEGIN IMMEDIATE")
         row = get_session(conn, session_id)
         if row["status"] != "pending" or not hmac.compare_digest(row["token_hash"], token_digest(payload.token)):
             conn.rollback()
@@ -323,6 +326,7 @@ def retrieve_owner_credential(session_id: str, payload: CredentialRequest, reque
         conn.execute("BEGIN IMMEDIATE")
         client_ip = request.client.host if request.client else "unknown"
         enforce_rate_limit(conn, f"credential:{session_id}:{client_ip}", 140)
+        conn.execute("BEGIN IMMEDIATE")
         row = get_session(conn, session_id)
         if not hmac.compare_digest(row["token_hash"], token_digest(payload.token)):
             conn.rollback()
@@ -350,6 +354,7 @@ def revoke_pairing_credential(session_id: str, payload: CredentialRequest, reque
         conn.execute("BEGIN IMMEDIATE")
         client_ip = request.client.host if request.client else "unknown"
         enforce_rate_limit(conn, f"revoke:{session_id}:{client_ip}", 5)
+        conn.execute("BEGIN IMMEDIATE")
         row = get_session(conn, session_id)
         if not hmac.compare_digest(row["token_hash"], token_digest(payload.token)):
             conn.rollback()
