@@ -2,10 +2,10 @@
 
 ## Product topology
 
-1. **GPS Agent (head unit)** — Android app installed on the car head unit. It obtains a one-shot fix when locally requested in the diagnostic MVP. Later it will accept authenticated remote requests.
-2. **Mobile client** — Android app first; iPhone starts as an installable PWA. It displays vehicle status, last position, and map.
-3. **Message relay** — required for reliable communication across unrelated mobile networks in the general case. A phone and head unit are commonly behind carrier-grade NAT, so direct inbound connections are not dependable.
-4. **Optional history service** — stores trip points only when the owner explicitly enables history mode.
+1. **GPS Agent (head unit)** — Android app installed on the car head unit. M1 obtains one local fix after a visible button press. M2 will add an explicitly enabled remote-availability service that listens for authenticated MQTT commands; GPS itself starts only for a valid locate request.
+2. **Owner clients** — Android native client is planned; iPhone starts as an installable PWA. The current PWA scaffold can connect to a TLS-protected MQTT WebSocket endpoint, publish locate commands, and display matching telemetry responses.
+3. **Message relay** — Mosquitto is selected for the remote-command prototype. A relay is normally required across unrelated mobile networks because both devices are commonly behind carrier-grade NAT.
+4. **Optional history service** — Traccar Client SDK / Server are candidates for trip history. History is separate from one-shot locate and requires explicit opt-in.
 
 ## Important separation of modes
 
@@ -13,26 +13,30 @@
 - **Find mode:** short, user-initiated session with a bounded update interval and duration.
 - **Trip history:** separate opt-in background recording mode. It cannot reconstruct routes from before recording was enabled.
 
-## Connectivity decision
+## Connectivity and deployment
 
-No domain is inherently required for a prototype. A public relay endpoint or reachable self-hosted host is required for dependable remote requests across carrier networks. A home PC behind ordinary NAT is not automatically reachable; port forwarding, a public IP, a VPN overlay, or a relay is needed.
+The repository contains a local-only Mosquitto Docker Compose setup. The MQTT and WebSocket ports bind to loopback; this prevents accidental exposure of plaintext credentials or location data.
 
-MQTT with Mosquitto is a candidate, not yet a final decision. Before adoption, prototype:
-- authenticated per-device topics;
-- TLS transport;
-- command expiry and unique request IDs;
-- signed/authorized pairing;
-- reconnect and offline behavior;
-- bounded keepalive and battery impact.
+For remote use across mobile carrier networks, the relay needs a reachable public endpoint. Public traffic must use TLS (MQTTS/WSS), unique per-vehicle and per-role credentials, ACL isolation, command expiry, replay protection, and revocation. A home PC behind ordinary NAT or carrier-grade NAT is not automatically reachable.
 
-Do not use a public anonymous MQTT broker for customer location data.
+A public domain is unnecessary for local-LAN development. A public PWA needs browser-trusted HTTPS/WSS. A domain is the simplest way to obtain and renew a trusted certificate; an alternative endpoint must still provide a certificate trusted by iOS Safari.
+
+Do not use a public anonymous MQTT broker for customer location data. The demo ACL in the repository is for development only and is not a production multi-tenant provisioning system.
+
+## Android background behavior
+
+A remote command can arrive only while the head unit has power, network connectivity, and a live MQTT session. Android may suspend or kill background processes. Remote availability therefore needs a visible, user-authorized foreground service and persistent notification. GPS remains idle between requests. If the head unit is powered off, no software-only design can wake it.
 
 ## GPS implementation
 
-The first Android milestone uses Android `LocationManager` directly. This avoids a mandatory Google Play Services dependency and validates head units with vendor-modified Android builds.
+M1 uses Android `LocationManager` directly. This avoids a mandatory Google Play Services dependency and validates head units with vendor-modified Android builds.
 
-The Traccar Client SDK is a strong candidate for a later opt-in history mode. It is not adopted blindly for the one-shot command path because its primary design is location collection and upload to a compatible HTTP server.
+The Traccar Client SDK is an Apache-2.0 candidate for optional history mode. It stores positions locally and uploads to a compatible HTTP endpoint. It is not yet integrated because M1 is intentionally server-independent and MQTT command delivery is a separate concern.
 
 ## Maps
 
-MapLibre is the renderer candidate. OpenStreetMap is a data ecosystem, not a promise of unlimited free tile hosting. Production must use a compliant tile provider or self-host tiles and follow attribution, caching, and usage policies.
+MapLibre is the renderer. The PWA currently accepts a MapLibre style URL; the Android map screen is planned. MapLibre does not supply map tiles. OpenStreetMap data can be used with proper attribution, but public OSM tile servers are not an unlimited commercial CDN. Production must use a compliant provider or self-host tiles and follow usage policies.
+
+## Client limitations
+
+The iPhone PWA can work while open and connected. iOS may suspend it and close its WebSocket while backgrounded, so it cannot guarantee silent remote command delivery. Reopen the PWA before requesting a location. Native iOS distribution can be considered later if App Store distribution costs are acceptable.
