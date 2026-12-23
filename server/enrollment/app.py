@@ -107,7 +107,8 @@ def atomic_write(path: Path, data: bytes) -> None:
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-        os.chmod(tmp_name, 0o600)
+        os.chown(tmp_name, 1883, 1883)
+        os.chmod(tmp_name, 0o640)
         os.replace(tmp_name, path)
     finally:
         if os.path.exists(tmp_name):
