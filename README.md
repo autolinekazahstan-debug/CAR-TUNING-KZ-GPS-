@@ -4,9 +4,13 @@ Open-source-first vehicle location system for Android head units, Android phones
 
 ## Current status
 
-- Android GPS diagnostic app: first debug APK builds successfully in GitHub Actions.
-- Self-hosted MQTT relay: local-only Mosquitto Docker Compose prototype with password authentication and role-separated demo ACL.
-- iPhone PWA: installable web client scaffold using MQTT.js and MapLibre GL JS. It needs a TLS-protected WSS broker and a compatible head-unit agent before live requests can work.
+- Android GPS diagnostic and remote-agent code are implemented and build in GitHub Actions.
+- The head-unit app can connect to an MQTTS endpoint, listen for authenticated locate commands, request one location fix, and publish a response.
+- Broker credentials are encrypted using Android Keystore.
+- Mosquitto local and optional TLS/Caddy deployment configurations are included.
+- The iPhone PWA has an installable shell, MQTT.js request/response flow, and MapLibre integration. It builds in GitHub Actions.
+
+**Not yet field-tested:** live broker round-trip, Android foreground-service behavior on real head-unit firmware, iOS Safari installation, and two-network remote connectivity. The demo broker ACL is not production customer provisioning.
 
 ## Product principles
 
@@ -21,11 +25,10 @@ Open-source-first vehicle location system for Android head units, Android phones
 
 | Component | Technology |
 |---|---|
-| Head-unit GPS Agent | Kotlin, Android LocationManager |
+| Head-unit GPS Agent | Kotlin, Android LocationManager, Eclipse Paho |
 | Remote command relay | Eclipse Mosquitto MQTT |
 | Android phone client | Kotlin / Jetpack Compose (planned) |
 | iPhone client | PWA, MQTT.js, MapLibre GL JS |
-| Map renderer | MapLibre |
 | Optional trip history | Traccar Client SDK / Traccar Server evaluation |
 
 ## Build
