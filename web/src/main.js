@@ -94,9 +94,11 @@ function connectBroker(event) {
       byId("position-state").textContent = payload.online === false ? "Магнитола не в сети" : "Связь с магнитолой активна";
       return;
     }
-    if (topic.endsWith("/telemetry") && payload.type === "location") {
+    if (topic.endsWith("/telemetry") && (payload.type === "location" || payload.type === "error")) {
       if (!pendingRequest || payload.requestId !== pendingRequest.id) return;
-      stopPendingRequest(); showLocation(payload);
+      stopPendingRequest();
+      if (payload.type === "location") showLocation(payload);
+      else setRequestMessage(payload.message || "Магнитола не смогла получить координаты.");
     }
   });
   client.on("error", () => {
