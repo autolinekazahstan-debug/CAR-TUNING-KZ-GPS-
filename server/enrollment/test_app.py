@@ -88,3 +88,45 @@ def test_qr_pairing_claim_approval_and_single_use_credential(monkeypatch, tmp_pa
         )
         assert after_revoke.status_code == 409
 
+
+
+def test_head_unit_can_reject_claim_and_other_device_cannot(monkeypatch, tmp_path):
+    monkeypatch.setattr(enrollment, "DB_PATH", tmp_path / "reject.sqlite3")
+    monkeypatch.setattr(enrollment, "BOOTSTRAP_TOKENS", {
+        "unit-test-car": "unit-test-secret",
+        "other-car": "other-secret",
+    })
+    monkeypatch.setattr(enrollment, "PUBLIC_ENROLLMENT_URL", "https://gps.example.test")
+    with TestClient(enrollment.app) as client:
+        created = client.post(
+            "/v1/pairing-sessions",
+            headers={"Authorization": "Bearer unit-test-secret"},
+            json={"device_id": "unit-test-car"},
+        )
+        qr = created.json()
+        claim = client.post(
+            f"/v1/pairing-sessions/{qr['sessionId']}/claim",
+            json={"token": qr["token"], "owner_label": "Unknown phone"},
+        )
+        assert claim.status_code == 200
+
+        wrong_device = client.post(
+            f"/v1/device/pairing-sessions/{qr['sessionId']}/reject",
+            headers={"Authorization": "Bearer other-secret"},
+            json={"device_id": "other-car"},
+        )
+        assert wrong_device.status_code == 404
+
+        rejected = client.post(
+            f"/v1/device/pairing-sessions/{qr['sessionId']}/reject",
+            headers={"Authorization": "Bearer unit-test-secret"},
+            json={"device_id": "unit-test-car"},
+        )
+        assert rejected.status_code == 200
+        assert rejected.json()["status"] == "rejected"
+
+        retry = client.post(
+            f"/v1/pairing-sessions/{qr['sessionId']}/claim",
+            json={"token": qr["token"], "owner_label": "Replay"},
+        )
+        assert retry.status_code == 409
