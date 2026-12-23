@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#101216" />
+<meta name="description" content="CAR TUNING KZ GPS — поиск автомобиля по запросу владельца." />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="icon" href="./icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="./icon.svg" />
+<title>CAR TUNING KZ GPS</title>
+</head>
+<body>
+<div id="app">
+<header class="topbar">
+<div class="brand-mark">CTKZ</div>
+<div><div class="brand-name">CAR TUNING KZ</div><div class="brand-subtitle">GPS · МОЙ АВТОМОБИЛЬ</div></div>
+<span id="connection-pill" class="pill offline">НЕ ПОДКЛЮЧЕНО</span>
+</header>
+<main>
+<section class="hero"><p class="eyebrow">УПРАВЛЕНИЕ АВТОМОБИЛЕМ</p><h1>Где моя машина?</h1><p class="muted">Запрос отправляется только после нажатия. История поездок будет отдельным режимом.</p></section>
+<section class="map-card"><div id="map" aria-label="Карта автомобиля"><div id="map-placeholder"><span class="map-crosshair">⌖</span><strong>КАРТА НЕ НАСТРОЕНА</strong><span>Укажите URL стиля MapLibre в настройках подключения.</span></div></div><div class="map-footer"><span id="position-state">Нет полученной координаты</span><span id="position-time">—</span></div></section>
+<section class="position-card">
+<div class="section-label">ПОСЛЕДНЯЯ ПОЗИЦИЯ</div><div id="coordinates" class="coordinates">Ожидаем координаты</div><div id="accuracy" class="muted small">Точность: —</div>
+<button id="locate-button" class="primary-button" disabled>НАЙТИ МАШИНУ</button><p id="request-message" class="helper">Сначала настройте защищённое подключение к своему MQTT-серверу.</p>
+</section>
+<details class="settings-card" open><summary>Подключение и привязка</summary>
+<form id="connection-form">
+<label>Адрес защищённого MQTT WebSocket<input id="broker-url" type="url" placeholder="wss://gps.example.kz/mqtt" autocomplete="url" required /></label>
+<label>ID автомобиля<input id="vehicle-id" type="text" placeholder="demo-car-001" autocomplete="off" required /></label>
+<label>Логин владельца<input id="mqtt-username" type="text" autocomplete="username" required /></label>
+<label>Пароль<input id="mqtt-password" type="password" autocomplete="current-password" required /></label>
+<label>URL стиля карты MapLibre<input id="map-style" type="url" placeholder="https://your-host/style.json" /></label>
+<div class="button-row"><button class="secondary-button" type="submit">ПОДКЛЮЧИТЬСЯ</button><button class="ghost-button" id="disconnect-button" type="button" disabled>ОТКЛЮЧИТЬ</button></div>
+</form>
+<p class="helper">Данные подключения хранятся только в памяти этой вкладки и не записываются в localStorage. Используйте только WSS. Демонстрационные ACL из репозитория не предназначены для реальных клиентов.</p>
+</details>
+</main>
+<footer>CAR TUNING KZ GPS <span>·</span> Владелец управляет доступом и режимом геолокации</footer>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
