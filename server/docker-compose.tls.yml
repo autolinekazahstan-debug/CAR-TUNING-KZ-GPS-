@@ -1,0 +1,26 @@
+services:
+  mosquitto:
+    command: ["mosquitto", "-c", "/mosquitto/config/mosquitto-tls.conf"]
+    ports:
+      - "8883:8883"
+    volumes:
+      - ./mosquitto/certs:/mosquitto/certs:ro
+
+  caddy:
+    image: caddy:2
+    container_name: car-tuning-gps-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - mosquitto
+
+volumes:
+  caddy_data:
+  caddy_config:

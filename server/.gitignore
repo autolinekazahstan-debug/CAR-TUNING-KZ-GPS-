@@ -1,4 +1,6 @@
 mosquitto/config/passwords
 mosquitto/data/
 mosquitto/log/
+mosquitto/certs/
+Caddyfile
 .env

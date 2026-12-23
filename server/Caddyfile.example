@@ -1,0 +1,6 @@
+# Copy to Caddyfile and replace the hostname with your DNS name.
+# Caddy obtains and renews the HTTPS certificate automatically.
+gps.example.kz {
+    @mqtt path /mqtt
+    reverse_proxy @mqtt mosquitto:9001
+}
