@@ -55,7 +55,7 @@ def init_db() -> None:
             id TEXT PRIMARY KEY,
             vehicle_id TEXT NOT NULL,
             token_hash TEXT NOT NULL,
-            status TEXT NOT NULL CHECK(status IN ('pending','claimed','approved','expired','cancelled','revoked')),
+            status TEXT NOT NULL CHECK(status IN ('pending','claimed','approved','expired','cancelled')),
             owner_label TEXT,
             created_at INTEGER NOT NULL,
             expires_at INTEGER NOT NULL,
@@ -331,7 +331,7 @@ def revoke_pairing_credential(session_id: str, payload: CredentialRequest) -> di
             raise HTTPException(409, "No active owner credential to revoke")
         try:
             revoke_owner(row["vehicle_id"], row["owner_username"])
-            conn.execute("UPDATE pairing_sessions SET status='revoked' WHERE id=?", (session_id,))
+            conn.execute("UPDATE pairing_sessions SET status='cancelled' WHERE id=?", (session_id,))
             conn.commit()
         except Exception:
             conn.rollback()
