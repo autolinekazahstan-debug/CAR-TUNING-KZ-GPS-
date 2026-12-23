@@ -1,6 +1,6 @@
 services:
   mosquitto:
-    image: eclipse-mosquitto:2
+    image: eclipse-mosquitto:2.1.4
     container_name: car-tuning-gps-mqtt
     restart: unless-stopped
     ports:
