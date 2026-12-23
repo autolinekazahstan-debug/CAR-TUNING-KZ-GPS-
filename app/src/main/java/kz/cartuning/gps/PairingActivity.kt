@@ -100,9 +100,9 @@ class PairingActivity : Activity() {
             setTextColor(0xFFADB5C1.toInt())
             setPadding(0, dp(12), 0, dp(12))
         }, matchWrap())
-        apiField = field("HTTPS API, например https://gps.example.kz")
-        deviceField = field("ID устройства")
-        secretField = field("Bootstrap-секрет", true)
+        apiField = field(content, "HTTPS API, например https://gps.example.kz")
+        deviceField = field(content, "ID устройства")
+        secretField = field(content, "Bootstrap-секрет", true)
         val create = Button(this).apply {
             text = "СОЗДАТЬ QR-КОД"
             isAllCaps = false
@@ -130,7 +130,7 @@ class PairingActivity : Activity() {
         setContentView(scroll)
     }
 
-    private fun field(hintText: String, password: Boolean = false): EditText {
+    private fun field(parent: LinearLayout, hintText: String, password: Boolean = false): EditText {
         val view = EditText(this).apply {
             hint = hintText
             isSingleLine = true
@@ -141,7 +141,7 @@ class PairingActivity : Activity() {
             setBackgroundColor(0xFF20242B.toInt())
             if (password) inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
-        (findViewById<LinearLayout?>(android.R.id.content))?.addView(view)
+        parent.addView(view, matchWrap().apply { topMargin = dp(7); height = dp(50) })
         return view
     }
 
