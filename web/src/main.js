@@ -135,7 +135,8 @@ const pairingVideo = byId("pairing-video");
 const pairingStatus = byId("pairing-status");
 let cameraStream = null;
 let scannerActive = false;
-let ownerPairing = null;
+let ownerPairing = false;
+let ownerPairingContext = null;
 
 function stopQrScanner() {
   scannerActive = false;
@@ -216,7 +217,8 @@ async function ownerPair() {
         byId("vehicle-id").value = credential.vehicleId;
         byId("mqtt-username").value = credential.brokerUsername;
         byId("mqtt-password").value = credential.brokerPassword;
-        pairingStatus.textContent = "Телефон привязан. Персональные данные загружены только в память вкладки. Укажите WSS-адрес брокера и нажмите «Подключиться».";
+        pairingStatus.textContent = "Телефон привязан. Данные находятся только в памяти вкладки. Укажите WSS-адрес брокера и нажмите «Подключиться».";
+        byId("pairing-revoke").hidden = false;
         return;
       }
       if (response.status !== 409) throw new Error("Не удалось получить учётные данные владельца.");
@@ -229,6 +231,31 @@ async function ownerPair() {
     byId("pairing-submit").disabled = false;
   }
 }
+
+async function revokeOwnerAccess() {
+  if (!ownerPairingContext || !window.confirm("Отозвать MQTT-доступ этого владельца?")) return;
+  const button = byId("pairing-revoke");
+  button.disabled = true;
+  try {
+    const response = await fetch(ownerPairingContext.revokeUrl, {
+      method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ token: ownerPairingContext.token })
+    });
+    if (!response.ok) throw new Error("Сервер не подтвердил отзыв доступа.");
+    if (client) disconnect();
+    byId("mqtt-username").value = "";
+    byId("mqtt-password").value = "";
+    ownerPairingContext = null;
+    button.hidden = true;
+    pairingStatus.textContent = "Доступ владельца отозван на сервере. Старые MQTT-учётные данные больше не должны работать.";
+  } catch (error) {
+    pairingStatus.textContent = error.message || "Не удалось отозвать доступ.";
+  } finally {
+    button.disabled = false;
+  }
+}
+byId("pairing-revoke").addEventListener("click", revokeOwnerAccess);
+
 byId("scan-start").addEventListener("click", scanQr);
 byId("scan-stop").addEventListener("click", stopQrScanner);
 byId("pairing-submit").addEventListener("click", ownerPair);
