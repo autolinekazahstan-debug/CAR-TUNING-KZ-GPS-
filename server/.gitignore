@@ -1,0 +1,4 @@
+mosquitto/config/passwords
+mosquitto/data/
+mosquitto/log/
+.env
