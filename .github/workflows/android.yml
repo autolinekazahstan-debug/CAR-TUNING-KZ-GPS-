@@ -7,6 +7,10 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -65,5 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate Mosquitto Compose configuration
+      - name: Validate local Mosquitto Compose configuration
         run: docker compose -f server/docker-compose.yml config --quiet
+      - name: Validate TLS and Caddy Compose overlay
+        run: docker compose -f server/docker-compose.yml -f server/docker-compose.tls.yml config --quiet
