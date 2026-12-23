@@ -2,16 +2,11 @@
 
 Open-source-first vehicle location system for Android head units, Android phones, and iPhone (PWA first).
 
-## Current milestone: GPS Agent diagnostic MVP
+## Current status
 
-The first deliverable is a small Android app for the head unit that:
-- requests location permission transparently;
-- checks whether the GPS provider is enabled;
-- obtains one location fix only after the user presses **Получить координаты**;
-- displays latitude, longitude, accuracy, provider, and timestamp;
-- stops location updates immediately after the first fix or timeout.
-
-This milestone deliberately does **not** transmit location over the internet. It validates the head unit's GPS hardware and Android location stack before remote messaging is introduced.
+- Android GPS diagnostic app: first debug APK builds successfully in GitHub Actions.
+- Self-hosted MQTT relay: local-only Mosquitto Docker Compose prototype with password authentication and role-separated demo ACL.
+- iPhone PWA: installable web client scaffold using MQTT.js and MapLibre GL JS. It needs a TLS-protected WSS broker and a compatible head-unit agent before live requests can work.
 
 ## Product principles
 
@@ -22,27 +17,36 @@ This milestone deliberately does **not** transmit location over the internet. It
 - Show the timestamp of every position; stale positions must never be presented as live.
 - Russian and Kazakh localization are required for the product.
 
-## Planned components
+## Components
 
-| Component | Initial technology |
+| Component | Technology |
 |---|---|
 | Head-unit GPS Agent | Kotlin, Android LocationManager |
-| Android phone client | Kotlin / Jetpack Compose (later milestone) |
-| iPhone client | PWA first; native iOS only if distribution funding permits |
+| Remote command relay | Eclipse Mosquitto MQTT |
+| Android phone client | Kotlin / Jetpack Compose (planned) |
+| iPhone client | PWA, MQTT.js, MapLibre GL JS |
 | Map renderer | MapLibre |
-| Map data | OpenStreetMap-compatible tiles, respecting provider terms |
-| Remote messaging | To be selected after connectivity prototype; MQTT/Mosquitto is a candidate |
-| Optional history backend | Self-hosted Traccar or a small custom service |
+| Optional trip history | Traccar Client SDK / Traccar Server evaluation |
 
 ## Build
 
-Open the repository in Android Studio, let Gradle sync, then run the `app` configuration on an Android device or head unit.
+Android: open the repository in Android Studio, sync Gradle, and run the `app` configuration.
 
-The diagnostic app supports Android API 23+ and uses the platform location provider, so Google Play Services are not required.
+iPhone PWA:
+```sh
+cd web
+npm install
+npm run dev
+```
+
+Self-hosted relay setup: see [server/README.md](server/README.md).
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
+- [Remote protocol](docs/REMOTE_PROTOCOL.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Open-source technology review](docs/TECHNOLOGY_REVIEW.md)
 - [Privacy and security](docs/PRIVACY_SECURITY.md)
+- [iPhone PWA](web/README.md)
+- [MQTT relay](server/README.md)
