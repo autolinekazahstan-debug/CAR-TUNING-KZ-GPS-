@@ -2,7 +2,7 @@ name: Android and Web
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feature/vehicle-pairing-foundation, feature/enrollment-api-m3 ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
