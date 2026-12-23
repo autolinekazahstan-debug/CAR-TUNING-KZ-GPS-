@@ -3,8 +3,8 @@
 ## M0 — Repository and technical baseline
 - [x] Define product scope and constraints.
 - [x] Document architecture and technology candidates.
-- [x] Add automated Android build workflow.
-- [x] Validate Android debug build on GitHub Actions.
+- [x] Add automated Android and web build workflows.
+- [x] Validate the Android diagnostic APK build on GitHub Actions.
 
 ## M1 — Head-unit GPS diagnostic APK
 - [x] Android project skeleton and launcher activity.
@@ -20,12 +20,14 @@
 - [x] Select MQTT/Mosquitto as the prototype relay.
 - [x] Add local-only Docker Compose broker configuration.
 - [x] Add password authentication and separate demo agent/owner ACLs.
-- [x] Define command, telemetry, and status topics plus request expiry/replay rules.
+- [x] Define command, telemetry, and status topics plus expiry and replay checks.
+- [x] Add Android Eclipse Paho MQTT client.
+- [x] Add encrypted broker password storage using Android Keystore.
+- [x] Add visible remote-availability foreground service; GPS is requested only after a valid command.
+- [x] Add optional TLS MQTT and Caddy WSS deployment configuration.
 - [ ] Add per-vehicle credential provisioning and QR pairing.
-- [ ] Implement Android MQTT client and authenticated response handling.
-- [ ] Implement visible remote-availability foreground service.
-- [ ] Add TLS reverse-proxy deployment configuration.
-- [ ] Verify remote request on two different mobile networks.
+- [ ] Verify remote request against a live TLS broker on two different mobile networks.
+- [ ] Verify foreground-service reliability on multiple head-unit firmware versions.
 
 ## M3 — Android phone client
 - [ ] Vehicle list and pairing flow.
@@ -34,9 +36,10 @@
 - [ ] MapLibre integration with compliant tile source.
 
 ## M4 — iPhone access
-- [ ] Installable PWA with matching core interface.
-- [ ] MQTT.js connection over WSS after TLS endpoint is ready.
-- [ ] Test iOS Safari behavior and document background limitations.
+- [x] Add installable PWA shell and owner-side MQTT.js request/response UI.
+- [x] Build PWA artifact in GitHub Actions.
+- [ ] Deploy behind HTTPS/WSS and test against a live broker.
+- [ ] Test installation and behavior in iOS Safari; document background limitations.
 
 ## M5 — Optional trip history
 - [ ] Evaluate Traccar Client SDK integration and compatible upload endpoint.
@@ -47,7 +50,7 @@
 
 ## Release gates
 - No release claim without a successful build.
-- No location transmission without authenticated pairing and TLS.
+- No production location transmission without authenticated pairing and TLS.
 - No anonymous broker or shared customer credentials.
 - No hidden tracking or misleading "live" status.
 - No APK published as production until hardware tests pass.
