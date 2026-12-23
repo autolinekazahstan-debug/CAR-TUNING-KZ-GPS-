@@ -204,6 +204,7 @@ async function ownerPair() {
     if (!claim.ok) throw new Error(claim.status === 409 ? "QR уже использован или недействителен." : "Сервер отклонил запрос привязки.");
     pairingStatus.textContent = "Запрос отправлен. Ожидаем подтверждение на магнитоле…";
     const credentialUrl = payload.enrollmentUrl.replace(/\/claim$/, "/credential");
+    ownerPairingContext = { revokeUrl: payload.enrollmentUrl.replace(/\/claim$/, "/revoke"), token: payload.token };
     const deadline = Date.now() + 5 * 60 * 1000;
     while (Date.now() < deadline) {
       await new Promise((resolve) => window.setTimeout(resolve, 2500));
