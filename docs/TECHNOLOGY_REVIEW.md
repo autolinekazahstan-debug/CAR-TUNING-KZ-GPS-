@@ -2,38 +2,51 @@
 
 Review date: 2026-12-24.
 
-## Traccar Client SDK — candidate for history mode
+## Adopted
 
-Repository: https://github.com/traccar/traccar-client-sdk  
-License: Apache-2.0.
+### Android LocationManager
+Used by the diagnostic MVP. No Google Play Services dependency; suitable for modified head-unit Android builds. The first APK requests one fix only after a visible user action.
 
-The SDK is Kotlin Multiplatform and supports Android, iOS, Flutter, and React Native. It persists positions locally, retries uploads, and supports stationary detection. It can also request a single position, but the documented upload path expects a Traccar-compatible HTTP endpoint. Evaluate it for optional trip history and compare its single-fix behavior against the product's remote command flow.
-
-## Traccar Server — candidate for optional self-hosted history
-
-Repository: https://github.com/traccar/traccar  
-License and deployment details must be checked against the exact release before packaging. It is a mature GPS tracking platform with device management, history, and APIs. It may be more functionality than the first MVP needs.
-
-## Mosquitto — candidate for command relay
-
+### Eclipse Mosquitto
 Repository: https://github.com/eclipse-mosquitto/mosquitto  
-License: EPL-2.0 / EDL-1.0.
+License: EPL-2.0 / EDL-1.0.  
+Role: self-hosted MQTT relay. The repository includes a local-only Docker Compose configuration, password authentication, role-separated demo ACL, and MQTT/WebSocket listeners. It is not exposed publicly by default.
 
-A lightweight MQTT broker suitable for a self-hosted command relay. Requires authentication, TLS, per-device authorization, and a reachable network endpoint. It does not eliminate the need for network reachability.
+### GitHub Actions
+Build automation for the diagnostic APK. The first successful CI build is recorded in Actions.
 
-## MapLibre — map renderer candidate
+## Selected candidates
 
-Repository: https://github.com/maplibre/maplibre-native  
-Open-source map rendering. MapLibre does not itself provide unlimited free map tiles. Production tile hosting and OpenStreetMap attribution/usage requirements must be handled separately.
+### Traccar Client SDK
+Repository: https://github.com/traccar/traccar-client-sdk  
+License: Apache-2.0.  
+Role: optional trip-history collection on Android/iOS. It stores positions locally and uploads to a compatible HTTP endpoint; it can also request and upload one position. Not wired into M1 because diagnostics must remain server-independent and remote command delivery is separate.
 
-## OpenStreetMap
+### Traccar Server
+Repository: https://github.com/traccar/traccar  
+Role: evaluate as history/device-position backend against a small custom service before deployment.
 
-Open map data can be used with compliant attribution. The public OSM tile servers are not a free unlimited production CDN. Select a provider with suitable terms or self-host tiles before a commercial release.
+### MapLibre / MapLibre GL JS
+Repositories: https://github.com/maplibre/maplibre-native and https://github.com/maplibre/maplibre-gl-js  
+Role: Android and PWA map rendering. MapLibre does not provide unlimited free tiles; select a compliant provider or self-host.
 
-## Android platform location
+### MQTT.js
+Repository: https://github.com/mqttjs/MQTT.js  
+License: MIT.  
+Role: MQTT over WebSocket for PWA after TLS and per-vehicle authorization are ready.
 
-Use Android LocationManager in the first diagnostic build to avoid requiring Google Play Services. A visible foreground UI requests a single fix; a future background mode must comply with foreground-service and background-location restrictions on modern Android.
+### Eclipse Paho Android
+Repository: https://github.com/eclipse-paho/paho.mqtt.android  
+License: EPL-2.0 / EDL-1.0.  
+Role: candidate Android MQTT client; verify maintenance and compatibility before adopting. Avoid abandoned forks.
+
+## Excluded
+
+- Firebase and Google Maps SDK are not required.
+- Public anonymous MQTT brokers are prohibited for customer location data.
+- Public OpenStreetMap tile servers are not unlimited commercial CDNs.
+- Unclear-license or abandoned libraries are excluded pending review.
 
 ## Decision
 
-Do not integrate all candidates at once. M1 stays deliberately small: validate the head unit GPS locally. Adopt remote messaging only after a two-network connectivity prototype. Adopt history collection only as a separate opt-in feature.
+Keep the diagnostic APK small. Use Mosquitto for remote-command prototyping, evaluate Traccar SDK/server for optional history, and adopt MapLibre when the map screen is implemented. Open source does not eliminate hosting, bandwidth, domain, or maintenance costs.
