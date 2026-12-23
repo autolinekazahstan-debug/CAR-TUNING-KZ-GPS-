@@ -39,3 +39,8 @@ The QR token is submitted in POST bodies, never in URL query strings. Configure 
 - Credential retrieval is one-time; a lost response requires cancelling and restarting pairing rather than reusing the token.
 - Revocation endpoint, rate limiting, audit export, automated integration tests against a real broker, and production deployment are next tasks.
 - No location is requested or transmitted during pairing.
+
+
+## Abuse controls
+
+Public claim attempts are limited to 5 per pairing session and client address per five-minute window. Owner credential polling is limited to 140 requests per session/address per five minutes to accommodate the PWA's approval wait loop. Owner revocation is limited to 5 attempts per session/address per five-minute window. Limits are persisted in SQLite and rejected requests count toward the limit. A reverse proxy must preserve the real client address safely; do not trust arbitrary client-supplied forwarding headers.
