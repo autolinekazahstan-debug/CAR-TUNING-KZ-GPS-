@@ -12,6 +12,7 @@ def test_qr_pairing_claim_approval_and_single_use_credential(monkeypatch, tmp_pa
     monkeypatch.setattr(enrollment, "FERNET_KEY", Fernet.generate_key().decode("ascii"))
     monkeypatch.setattr(enrollment, "PUBLIC_ENROLLMENT_URL", "https://gps.example.test")
     monkeypatch.setattr(enrollment, "provision_owner", lambda vehicle, username, password: None)
+    monkeypatch.setattr(enrollment, "revoke_owner", lambda vehicle, username: None)
 
     with TestClient(enrollment.app) as client:
         created = client.post(
@@ -74,3 +75,16 @@ def test_qr_pairing_claim_approval_and_single_use_credential(monkeypatch, tmp_pa
             json={"token": qr["token"]},
         )
         assert second_read.status_code == 409
+
+        revoked = client.post(
+            f"/v1/pairing-sessions/{qr['sessionId']}/revoke",
+            json={"token": qr["token"]},
+        )
+        assert revoked.status_code == 200
+        assert revoked.json()["status"] == "revoked"
+        after_revoke = client.post(
+            f"/v1/pairing-sessions/{qr['sessionId']}/credential",
+            json={"token": qr["token"]},
+        )
+        assert after_revoke.status_code == 409
+
