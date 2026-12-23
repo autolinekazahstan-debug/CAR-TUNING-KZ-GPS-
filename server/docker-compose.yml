@@ -11,3 +11,23 @@ services:
       - ./mosquitto/config:/mosquitto/config
       - ./mosquitto/data:/mosquitto/data
       - ./mosquitto/log:/mosquitto/log
+
+  enrollment:
+    build:
+      context: ./enrollment
+    container_name: car-tuning-gps-enrollment
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    pid: "service:mosquitto"
+    environment:
+      ENROLLMENT_DB: /data/enrollment.sqlite3
+      MOSQUITTO_CONFIG_DIR: /mosquitto/config
+      ENROLLMENT_FERNET_KEY: ${ENROLLMENT_FERNET_KEY:-}
+      PUBLIC_ENROLLMENT_URL: ${PUBLIC_ENROLLMENT_URL:-}
+      DEVICE_BOOTSTRAP_TOKENS: ${DEVICE_BOOTSTRAP_TOKENS:-{}}
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./enrollment-data:/data
+    expose:
+      - "8080"
