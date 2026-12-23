@@ -3,16 +3,16 @@
 ## M0 — Repository and technical baseline
 - [x] Define product scope and constraints.
 - [x] Document architecture and technology candidates.
-- [ ] Add automated Android build.
+- [x] Add automated Android build workflow.
 - [ ] Validate project build on CI.
 
 ## M1 — Head-unit GPS diagnostic APK
-- [ ] Android project skeleton and launcher activity.
-- [ ] Runtime location permission flow.
-- [ ] GPS provider status.
-- [ ] One-shot coordinate request initiated by a visible button.
-- [ ] Display coordinate, accuracy, provider, and timestamp.
-- [ ] Stop updates after first fix or timeout.
+- [x] Android project skeleton and launcher activity.
+- [x] Runtime location permission flow.
+- [x] GPS and network provider status.
+- [x] One-shot coordinate request initiated by a visible button.
+- [x] Display coordinate, accuracy, provider, and timestamp.
+- [x] Stop updates after first fix or 25-second timeout.
 - [ ] Test on at least one Android head unit and one phone.
 - [ ] Produce a debug APK only after CI passes.
 
