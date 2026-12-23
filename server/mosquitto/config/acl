@@ -1,0 +1,12 @@
+# Demo vehicle ACL. Replace "demo-car-001" and usernames during provisioning.
+# The head-unit agent may publish telemetry and receive commands.
+user demo-car-001-agent
+topic write vehicles/demo-car-001/telemetry
+topic write vehicles/demo-car-001/status
+topic read vehicles/demo-car-001/commands
+
+# The owner's phone may send commands and read telemetry/status.
+user demo-car-001-owner
+topic write vehicles/demo-car-001/commands
+topic read vehicles/demo-car-001/telemetry
+topic read vehicles/demo-car-001/status
