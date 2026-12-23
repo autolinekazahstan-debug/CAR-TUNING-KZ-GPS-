@@ -28,6 +28,7 @@ class PairingActivity : Activity() {
     private lateinit var statusView: TextView
     private lateinit var qrView: ImageView
     private lateinit var approveButton: Button
+    private lateinit var rejectButton: Button
     private var sessionId: String? = null
     private var deviceId: String? = null
     private var bootstrapSecret: String? = null
@@ -53,10 +54,17 @@ class PairingActivity : Activity() {
                             "claimed" -> {
                                 statusView.text = "Телефон найден: «${json.optString("ownerLabel")}». Подтвердите привязку на магнитоле."
                                 approveButton.isEnabled = true
+                                rejectButton.isEnabled = true
                             }
                             "approved" -> {
                                 statusView.text = "Привязка подтверждена. Следующий этап: получение учётных данных на телефоне."
                                 polling = false
+                            }
+                            "cancelled" -> {
+                                statusView.text = "Запрос привязки отклонён или отменён."
+                                polling = false
+                                approveButton.isEnabled = false
+                                rejectButton.isEnabled = false
                             }
                             "expired" -> {
                                 statusView.text = "QR-код истёк. Создайте новую сессию."
@@ -126,6 +134,13 @@ class PairingActivity : Activity() {
             setOnClickListener { approveClaim() }
         }
         content.addView(approveButton, matchWrap().apply { height = dp(54) })
+        rejectButton = Button(this).apply {
+            text = "ОТКЛОНИТЬ ЗАПРОС"
+            isAllCaps = false
+            isEnabled = false
+            setOnClickListener { rejectClaim() }
+        }
+        content.addView(rejectButton, matchWrap().apply { topMargin = dp(8); height = dp(48) })
         val scroll = ScrollView(this).apply { addView(content) }
         setContentView(scroll)
     }
@@ -213,6 +228,32 @@ class PairingActivity : Activity() {
                 }.onFailure {
                     statusView.text = "Подтверждение не прошло. Проверьте сервер и повторите проверку статуса."
                     approveButton.isEnabled = true
+                }
+            }
+        }
+    }
+
+
+    private fun rejectClaim() {
+        val base = apiField.text.toString().trim().trimEnd('/')
+        val id = sessionId ?: return
+        val unit = deviceId ?: return
+        val secret = bootstrapSecret ?: return
+        approveButton.isEnabled = false
+        rejectButton.isEnabled = false
+        statusView.text = "Отклоняем запрос привязки…"
+        executor.execute {
+            val result = runCatching {
+                requestJson("$base/v1/device/pairing-sessions/$id/reject", "POST", JSONObject().put("device_id", unit), secret)
+            }
+            runOnUiThread {
+                result.onSuccess {
+                    polling = false
+                    statusView.text = "Запрос отклонён. Этот QR больше нельзя использовать."
+                }.onFailure {
+                    statusView.text = "Не удалось отклонить запрос. Проверьте соединение."
+                    approveButton.isEnabled = true
+                    rejectButton.isEnabled = true
                 }
             }
         }
