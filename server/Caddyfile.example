@@ -3,4 +3,7 @@
 gps.example.kz {
     @mqtt path /mqtt
     reverse_proxy @mqtt mosquitto:9001
+
+    @enrollment path /v1/* /health
+    reverse_proxy @enrollment enrollment:8080
 }

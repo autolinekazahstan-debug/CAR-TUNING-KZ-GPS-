@@ -25,6 +25,17 @@
 <button id="locate-button" class="primary-button" disabled>НАЙТИ МАШИНУ</button><p id="request-message" class="helper">Сначала настройте защищённое подключение к своему MQTT-серверу.</p>
 </section>
 <details class="settings-card" open><summary>Подключение и привязка</summary>
+<section class="pairing-card">
+<h2>Привязать телефон</h2>
+<p class="helper">Отсканируйте QR-код с экрана магнитолы. После подтверждения на магнитоле приложение получит персональные MQTT-данные.</p>
+<div class="button-row"><button id="scan-start" class="secondary-button" type="button">СКАНИРОВАТЬ QR</button><button id="scan-stop" class="ghost-button" type="button" disabled>ОСТАНОВИТЬ КАМЕРУ</button></div>
+<video id="pairing-video" playsinline muted hidden></video>
+<label>Или вставьте содержимое QR-кода<textarea id="pairing-payload" rows="3" placeholder='{"protocol":"ctkz-pair-v1", ...}'></textarea></label>
+<button id="pairing-submit" class="primary-button" type="button">ПРИВЯЗАТЬ ЭТОТ ТЕЛЕФОН</button>
+<button id="pairing-revoke" class="ghost-button" type="button" hidden>ОТОЗВАТЬ ДОСТУП ВЛАДЕЛЬЦА</button>
+<p id="pairing-status" class="helper" role="status">Ожидаем QR-код магнитолы.</p>
+</section>
+
 <form id="connection-form">
 <label>Адрес защищённого MQTT WebSocket<input id="broker-url" type="url" placeholder="wss://gps.example.kz/mqtt" autocomplete="url" required /></label>
 <label>ID автомобиля<input id="vehicle-id" type="text" placeholder="demo-car-001" autocomplete="off" required /></label>

@@ -20,6 +20,7 @@ services:
       - caddy_config:/config
     depends_on:
       - mosquitto
+      - enrollment
 
 volumes:
   caddy_data:

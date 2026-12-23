@@ -26,10 +26,11 @@
 - [x] Add visible remote-availability foreground service; GPS is requested only after a valid command.
 - [x] Add optional TLS MQTT and Caddy WSS deployment configuration.
 - [x] Specify one-time QR pairing, local approval, per-client credentials, ACL boundaries, revocation, and security acceptance tests.
-- [ ] Implement enrollment API with atomic one-time sessions and audit events.
-- [ ] Implement broker-side per-vehicle credential and ACL provisioning.
-- [ ] Implement head-unit QR display, local approval, and authenticated credential fetch.
+- [x] Implement HTTPS enrollment API foundation with five-minute one-time sessions, device bootstrap authentication, local approval, and audit-state records.
+- [x] Provision unique owner MQTT credentials and vehicle-scoped ACLs through Mosquitto password/ACL reload.
+- [ ] Integrate head-unit QR display, pending-owner approval UI, and authenticated agent credential lifecycle.
 - [ ] Implement Android owner QR scan and protected credential storage.
+- [ ] Add revocation endpoint, rate limiting, and real-broker integration tests before marking enrollment production-ready.
 - [ ] Verify remote request against a live TLS broker on two different mobile networks.
 - [ ] Verify foreground-service reliability on multiple head-unit firmware versions.
 
@@ -63,3 +64,7 @@
 ## Pairing design references
 - [Vehicle pairing and credential provisioning](PAIRING_PROVISIONING.md)
 - [Pairing security test plan](PAIRING_SECURITY_TESTS.md)
+
+
+## Enrollment API implementation
+- [Enrollment API setup and endpoint contract](../server/enrollment/README.md)

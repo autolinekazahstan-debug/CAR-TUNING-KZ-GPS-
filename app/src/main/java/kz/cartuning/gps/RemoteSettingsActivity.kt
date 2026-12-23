@@ -58,6 +58,13 @@ class RemoteSettingsActivity : Activity() {
         usernameField = addField(content, "Логин устройства", "demo-car-001-agent", InputType.TYPE_CLASS_TEXT)
         passwordField = addField(content, "Пароль устройства", "Пароль MQTT", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
 
+        val pairingButton = Button(this).apply {
+            text = "ПРИВЯЗАТЬ ТЕЛЕФОН ПО QR"
+            isAllCaps = false
+            setOnClickListener { startActivity(Intent(this@RemoteSettingsActivity, PairingActivity::class.java)) }
+        }
+        content.addView(pairingButton, matchWrap().apply { topMargin = dp(10); height = dp(52) })
+
         val enableButton = Button(this).apply {
             text = "СОХРАНИТЬ И ВКЛЮЧИТЬ СВЯЗЬ"
             isAllCaps = false
