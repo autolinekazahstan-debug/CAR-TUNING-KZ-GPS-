@@ -55,7 +55,7 @@ def init_db() -> None:
             id TEXT PRIMARY KEY,
             vehicle_id TEXT NOT NULL,
             token_hash TEXT NOT NULL,
-            status TEXT NOT NULL CHECK(status IN ('pending','claimed','approved','expired','cancelled')),
+            status TEXT NOT NULL CHECK(status IN ('pending','claimed','approved','expired','cancelled','revoked')),
             owner_label TEXT,
             created_at INTEGER NOT NULL,
             expires_at INTEGER NOT NULL,
@@ -113,6 +113,42 @@ def atomic_write(path: Path, data: bytes) -> None:
     finally:
         if os.path.exists(tmp_name):
             os.unlink(tmp_name)
+
+
+def revoke_owner(vehicle_id: str, username: str) -> None:
+    if not PASSWORD_FILE.exists() or not ACL_FILE.exists():
+        raise RuntimeError("Mosquitto password and ACL files must exist before revocation")
+    with tempfile.TemporaryDirectory(dir=CONFIG_DIR) as tmp:
+        temp_passwords = Path(tmp) / "passwords"
+        temp_acl = Path(tmp) / "acl"
+        temp_passwords.write_bytes(PASSWORD_FILE.read_bytes())
+        os.chmod(temp_passwords, 0o600)
+        subprocess.run(
+            ["mosquitto_passwd", "-D", str(temp_passwords), username],
+            check=True, capture_output=True, text=True, timeout=10,
+        )
+        acl_lines = ACL_FILE.read_text(encoding="utf-8").splitlines()
+        marker = f"# BEGIN ENROLLMENT {username}"
+        end_marker = f"# END ENROLLMENT {username}"
+        if marker not in acl_lines or end_marker not in acl_lines:
+            raise RuntimeError("Owner ACL block was not found")
+        start = acl_lines.index(marker)
+        end = acl_lines.index(end_marker, start)
+        del acl_lines[start:end + 1]
+        temp_acl.write_text("\n".join(acl_lines).rstrip() + "\n", encoding="utf-8")
+        old_passwords, old_acl = PASSWORD_FILE.read_bytes(), ACL_FILE.read_bytes()
+        try:
+            atomic_write(PASSWORD_FILE, temp_passwords.read_bytes())
+            atomic_write(ACL_FILE, temp_acl.read_bytes())
+            os.kill(1, signal.SIGHUP)
+        except Exception:
+            atomic_write(PASSWORD_FILE, old_passwords)
+            atomic_write(ACL_FILE, old_acl)
+            try:
+                os.kill(1, signal.SIGHUP)
+            except OSError:
+                pass
+            raise
 
 
 def provision_owner(vehicle_id: str, username: str, password: str) -> None:
@@ -280,3 +316,24 @@ def retrieve_owner_credential(session_id: str, payload: CredentialRequest) -> di
         "vehicleId": row["vehicle_id"],
         "role": "owner",
     }
+
+
+@app.post("/v1/pairing-sessions/{session_id}/revoke")
+def revoke_pairing_credential(session_id: str, payload: CredentialRequest) -> dict[str, str]:
+    with database() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = get_session(conn, session_id)
+        if not hmac.compare_digest(row["token_hash"], token_digest(payload.token)):
+            conn.rollback()
+            raise HTTPException(401, "Invalid pairing token")
+        if row["status"] != "approved" or not row["owner_username"]:
+            conn.rollback()
+            raise HTTPException(409, "No active owner credential to revoke")
+        try:
+            revoke_owner(row["vehicle_id"], row["owner_username"])
+            conn.execute("UPDATE pairing_sessions SET status='revoked' WHERE id=?", (session_id,))
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise HTTPException(503, "Credential revocation failed")
+    return {"status": "revoked", "vehicleId": row["vehicle_id"]}
