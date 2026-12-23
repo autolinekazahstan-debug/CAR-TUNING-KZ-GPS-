@@ -53,6 +53,10 @@ The Android agent must use `ssl://your-hostname:8883`. The PWA must use `wss://y
 
 The checked-in ACL is a single demo vehicle fixture. Production needs a provisioning process that creates unique credentials and isolated ACL rules for every vehicle and owner. Never reuse demo passwords.
 
+## Enrollment API
+
+The QR enrollment API is in `enrollment/`. It is an internal Compose service and is routed through Caddy at `/v1/*` when the TLS overlay is enabled. Configure `server/.env` from `enrollment/.env.example`; never commit real bootstrap secrets or the Fernet key. See [Enrollment API setup](enrollment/README.md). The API provisions owner credentials only; head-unit UI integration and credential revocation are not complete yet.
+
 ## Important limitations
 
 A public endpoint is needed for requests across unrelated mobile networks. A home server behind carrier-grade NAT is not automatically reachable. MQTT cannot wake a powered-off head unit. Android may suspend or kill a background connection, so remote availability uses a visible foreground-service notification; GPS remains idle between valid locate commands.
