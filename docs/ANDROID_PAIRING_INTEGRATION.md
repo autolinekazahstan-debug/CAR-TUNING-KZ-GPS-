@@ -24,7 +24,7 @@ Do not reuse bootstrap secrets between vehicles. Do not put real secrets in sour
 
 The PWA now supports QR scanning in browsers with BarcodeDetector and a manual QR-payload fallback. It claims the session, waits for local head-unit approval, and retrieves the owner MQTT credential through the one-time POST endpoint. The credential is placed into the connection form in memory only; it is not written to localStorage. The user still supplies the broker WSS URL. The Android head-unit screen creates the QR, polls the claim, and performs local approval.
 
-The current API does not expose a server-side reject/cancel endpoint. Closing the screen only stops local polling; it does not revoke a QR session. The five-minute expiry remains the server-side safety boundary. Do not present closing the screen as revocation.
+The API exposes owner credential revocation. The PWA can revoke the paired MQTT account while it still holds the one-time QR token in memory. Closing the browser or losing that token does not revoke access; operator-side revocation recovery remains a future administrative workflow. The QR claim itself expires after five minutes.
 
 ## Hardware acceptance checklist
 
