@@ -337,3 +337,20 @@ def revoke_pairing_credential(session_id: str, payload: CredentialRequest) -> di
             conn.rollback()
             raise HTTPException(503, "Credential revocation failed")
     return {"status": "revoked", "vehicleId": row["vehicle_id"]}
+
+
+@app.post("/v1/device/pairing-sessions/{session_id}/reject")
+def reject_claim(session_id: str, payload: DeviceAction, authorization: str | None = Header(default=None)) -> dict[str, str]:
+    require_device(payload.device_id, authorization)
+    with database() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = get_session(conn, session_id)
+        if row["vehicle_id"] != payload.device_id:
+            conn.rollback()
+            raise HTTPException(404, "Pairing session not found")
+        if row["status"] != "claimed":
+            conn.rollback()
+            raise HTTPException(409, "No pending claim to reject")
+        conn.execute("UPDATE pairing_sessions SET status='cancelled' WHERE id=?", (session_id,))
+        conn.commit()
+    return {"status": "rejected", "vehicleId": row["vehicle_id"]}
