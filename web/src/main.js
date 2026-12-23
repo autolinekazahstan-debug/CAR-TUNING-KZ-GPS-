@@ -130,6 +130,109 @@ function disconnect() {
   setConnectionState(false, "НЕ ПОДКЛЮЧЕНО");
   setRequestMessage("Подключение закрыто. Учётные данные удалены из памяти вкладки.");
 }
+
+const pairingVideo = byId("pairing-video");
+const pairingStatus = byId("pairing-status");
+let cameraStream = null;
+let scannerActive = false;
+let ownerPairing = null;
+
+function stopQrScanner() {
+  scannerActive = false;
+  if (cameraStream) cameraStream.getTracks().forEach((track) => track.stop());
+  cameraStream = null;
+  pairingVideo.srcObject = null;
+  pairingVideo.hidden = true;
+  byId("scan-start").disabled = false;
+  byId("scan-stop").disabled = true;
+}
+async function scanQr() {
+  if (!("BarcodeDetector" in window) || !navigator.mediaDevices?.getUserMedia) {
+    pairingStatus.textContent = "Автосканирование недоступно в этом браузере. Вставьте текст QR-кода вручную.";
+    return;
+  }
+  try {
+    const detector = new BarcodeDetector({ formats: ["qr_code"] });
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    pairingVideo.srcObject = cameraStream;
+    pairingVideo.hidden = false;
+    await pairingVideo.play();
+    scannerActive = true;
+    byId("scan-start").disabled = true;
+    byId("scan-stop").disabled = false;
+    pairingStatus.textContent = "Наведите камеру на QR-код магнитолы.";
+    const scanFrame = async () => {
+      if (!scannerActive) return;
+      try {
+        const codes = await detector.detect(pairingVideo);
+        if (codes.length && codes[0].rawValue) {
+          byId("pairing-payload").value = codes[0].rawValue;
+          stopQrScanner();
+          pairingStatus.textContent = "QR считан. Нажмите «Привязать этот телефон».";
+          return;
+        }
+      } catch { /* Continue scanning; camera frames can be temporarily unavailable. */ }
+      if (scannerActive) requestAnimationFrame(scanFrame);
+    };
+    requestAnimationFrame(scanFrame);
+  } catch {
+    stopQrScanner();
+    pairingStatus.textContent = "Не удалось открыть камеру. Разрешите доступ или вставьте QR-код вручную.";
+  }
+}
+function parsePairingPayload(raw) {
+  const value = JSON.parse(raw);
+  if (value.protocol !== "ctkz-pair-v1" || typeof value.sessionId !== "string" ||
+      typeof value.token !== "string" || typeof value.enrollmentUrl !== "string" ||
+      !value.enrollmentUrl.startsWith("https://")) throw new Error("Неверный формат QR-кода.");
+  return value;
+}
+async function ownerPair() {
+  if (ownerPairing) return;
+  let payload;
+  try { payload = parsePairingPayload(byId("pairing-payload").value.trim()); }
+  catch (error) { pairingStatus.textContent = error.message || "Не удалось прочитать QR."; return; }
+  ownerPairing = true;
+  byId("pairing-submit").disabled = true;
+  pairingStatus.textContent = "Отправляем запрос владельца. Подтвердите его на магнитоле…";
+  try {
+    const claim = await fetch(payload.enrollmentUrl, {
+      method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ token: payload.token, owner_label: "Владелец телефона" })
+    });
+    if (!claim.ok) throw new Error(claim.status === 409 ? "QR уже использован или недействителен." : "Сервер отклонил запрос привязки.");
+    pairingStatus.textContent = "Запрос отправлен. Ожидаем подтверждение на магнитоле…";
+    const credentialUrl = new URL(payload.sessionId + "/credential", payload.enrollmentUrl.replace(/\/claim$/, "/"));
+    const deadline = Date.now() + 5 * 60 * 1000;
+    while (Date.now() < deadline) {
+      await new Promise((resolve) => window.setTimeout(resolve, 2500));
+      const response = await fetch(credentialUrl, {
+        method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ token: payload.token })
+      });
+      if (response.ok) {
+        const credential = await response.json();
+        if (credential.role !== "owner" || !credential.brokerUsername || !credential.brokerPassword) throw new Error("Сервер вернул неполные учётные данные.");
+        byId("vehicle-id").value = credential.vehicleId;
+        byId("mqtt-username").value = credential.brokerUsername;
+        byId("mqtt-password").value = credential.brokerPassword;
+        pairingStatus.textContent = "Телефон привязан. Персональные данные загружены только в память вкладки. Укажите WSS-адрес брокера и нажмите «Подключиться».";
+        return;
+      }
+      if (response.status !== 409) throw new Error("Не удалось получить учётные данные владельца.");
+    }
+    throw new Error("Время ожидания истекло. Создайте новую QR-сессию.");
+  } catch (error) {
+    pairingStatus.textContent = error.message || "Ошибка привязки. Попробуйте создать новую сессию.";
+  } finally {
+    ownerPairing = false;
+    byId("pairing-submit").disabled = false;
+  }
+}
+byId("scan-start").addEventListener("click", scanQr);
+byId("scan-stop").addEventListener("click", stopQrScanner);
+byId("pairing-submit").addEventListener("click", ownerPair);
+
 form.addEventListener("submit", connectBroker);
 locateButton.addEventListener("click", requestLocation);
 disconnectButton.addEventListener("click", disconnect);
