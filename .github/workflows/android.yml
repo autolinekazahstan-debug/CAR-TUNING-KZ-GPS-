@@ -77,6 +77,6 @@ jobs:
         run: |
           mkdir -p server/mosquitto/certs server/mosquitto/data server/mosquitto/log
           openssl req -x509 -nodes -newkey rsa:2048 -keyout server/mosquitto/certs/server.key -out server/mosquitto/certs/server.crt -days 1 -subj "/CN=localhost"
-          docker run --rm --user root --entrypoint sh -v "$PWD/server/mosquitto/config:/mosquitto/config" -v "$PWD/server/mosquitto/certs:/mosquitto/certs" eclipse-mosquitto:2.1.4 -c 'mosquitto_passwd -b -c /mosquitto/config/passwords ci-user ci-pass && mosquitto --test-config -c /mosquitto/config/mosquitto-tls.conf'
+          docker run --rm --user root --entrypoint sh -v "$PWD/server/mosquitto/config:/mosquitto/config" -v "$PWD/server/mosquitto/certs:/mosquitto/certs" eclipse-mosquitto:2.1.4-alpine -c 'mosquitto_passwd -b -c /mosquitto/config/passwords ci-user ci-pass && mosquitto --test-config -c /mosquitto/config/mosquitto-tls.conf'
       - name: Validate Caddyfile
         run: docker run --rm -v "$PWD/server/Caddyfile.example:/etc/caddy/Caddyfile:ro" caddy:2 validate --config /etc/caddy/Caddyfile
